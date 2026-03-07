@@ -1,0 +1,22 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "module": "esnext",
+    "target": "es2020",
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
+    "strict": true,
+    "esModuleInterop": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "declaration": false,
+    "importHelpers": false,
+    "lib": ["es2020", "dom"],
+    "baseUrl": ".",
+    "paths": {
+      "@bismarck/database": ["libs/database/src/index.ts"]
+    }
+  },
+  "exclude": ["node_modules", "dist"]
+}
