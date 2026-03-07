@@ -8,3 +8,10 @@ dist/
 .nx/
 .context/
 coverage/
+
+
+
+.nx/cache
+.nx/workspace-data
+.idea
+*.generated.*
