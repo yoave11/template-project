@@ -15,7 +15,8 @@
     "lib": ["es2020", "dom"],
     "baseUrl": ".",
     "paths": {
-      "@bismarck/database": ["libs/database/src/index.ts"]
+      "@bismarck/database": ["libs/database/src/index.ts"],
+      "@bismarck/redis": ["libs/redis/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "dist"]
