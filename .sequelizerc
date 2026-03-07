@@ -1,0 +1,8 @@
+const path = require('path');
+
+module.exports = {
+  'config': path.resolve('libs/database/src/lib', 'config', 'config.js'),
+  'models-path': path.resolve('libs/database', 'models'),
+  'seeders-path': path.resolve('libs/database', 'seeders'),
+  'migrations-path': path.resolve('libs/database', 'migrations')
+};
