@@ -24,10 +24,12 @@
     "migrate:undo": "sequelize-cli db:migrate:undo",
     "migrate:create": "sequelize-cli migration:generate --name",
     "docker:up": "docker compose up -d",
-    "docker:down": "docker compose down"
+    "docker:down": "docker compose down",
+    "csv:load": "nx run csv-loader:run"
   },
   "dependencies": {
     "cors": "^2.8.5",
+    "csv-parse": "^6.1.0",
     "dotenv": "^16.5.0",
     "express": "^4.21.2",
     "ioredis": "^5.3.0",

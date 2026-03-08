@@ -1,6 +1,7 @@
 import express, { Express } from 'express';
 import cors from 'cors';
 import { itemRoutes } from './routes/items';
+import { cpuUsageRoutes } from './routes/cpuUsage';
 
 export const createApp = (): Express => {
   const app = express();
@@ -13,6 +14,7 @@ export const createApp = (): Express => {
   });
 
   app.use('/items', itemRoutes);
+  app.use('/api/v1/cpu-usage', cpuUsageRoutes);
 
   return app;
 };

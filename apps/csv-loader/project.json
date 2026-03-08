@@ -1,0 +1,32 @@
+{
+  "name": "csv-loader",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/csv-loader/src",
+  "projectType": "application",
+  "targets": {
+    "build": {
+      "executor": "@nx/esbuild:esbuild",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/apps/csv-loader",
+        "main": "apps/csv-loader/src/index.ts",
+        "tsConfig": "apps/csv-loader/tsconfig.app.json",
+        "platform": "node",
+        "format": ["cjs"],
+        "generatePackageJson": true,
+        "esbuildOptions": {
+          "sourcemap": true,
+          "outExtension": { ".js": ".js" }
+        }
+      }
+    },
+    "run": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "TS_NODE_PROJECT=apps/csv-loader/tsconfig.app.json ts-node-dev --transpile-only -r tsconfig-paths/register apps/csv-loader/src/index.ts",
+        "cwd": "."
+      }
+    }
+  },
+  "tags": ["type:application", "scope:csv-loader"]
+}
