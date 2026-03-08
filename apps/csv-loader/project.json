@@ -23,7 +23,7 @@
     "run": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "ts-node -r tsconfig-paths/register apps/csv-loader/src/index.ts",
+        "command": "TS_NODE_PROJECT=apps/csv-loader/tsconfig.app.json ts-node-dev --transpile-only -r tsconfig-paths/register apps/csv-loader/src/index.ts",
         "cwd": "."
       }
     }

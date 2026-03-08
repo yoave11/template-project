@@ -1,4 +1,5 @@
 import { ResourceModel, ResourceCreationAttributes } from '../models/ResourceModel';
+import { ResourceState } from '../enums';
 
 export class ResourceRepository {
   async findAll(): Promise<ResourceModel[]> {
@@ -15,7 +16,14 @@ export class ResourceRepository {
 
   async findRunningInstanceIds(): Promise<string[]> {
     const resources = await ResourceModel.findAll({
-      where: { state: 'running' },
+      where: { state: ResourceState.Running },
+      attributes: ['instanceId'],
+    });
+    return resources.map((r) => r.instanceId);
+  }
+
+  async findAllInstanceIds(): Promise<string[]> {
+    const resources = await ResourceModel.findAll({
       attributes: ['instanceId'],
     });
     return resources.map((r) => r.instanceId);

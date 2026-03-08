@@ -1,6 +1,7 @@
 import { Op } from 'sequelize';
 import { sequelize } from '../config/database';
 import { MetricModel, MetricCreationAttributes } from '../models/MetricModel';
+import { MetricName, MetricStatistic } from '../enums';
 
 export type CpuUsageQuery = {
   instanceIds: string[];
@@ -11,8 +12,8 @@ export type CpuUsageQuery = {
 export class MetricRepository {
   async getAverageCpuUsage(query: CpuUsageQuery): Promise<number | null> {
     const where: Record<string, unknown> = {
-      metricName: 'CPUUtilization',
-      statistic: 'Average',
+      metricName: MetricName.CPUUtilization,
+      statistic: MetricStatistic.Average,
       instanceId: { [Op.in]: query.instanceIds },
     };
 

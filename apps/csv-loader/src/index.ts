@@ -4,7 +4,12 @@ dotenv.config();
 import * as fs from 'fs';
 import * as path from 'path';
 import { parse } from 'csv-parse';
-import { initializeDatabase, ResourceModel, MetricModel, sequelize } from '@bismarck/database';
+import {
+  initializeDatabase,
+  resourceRepository,
+  metricRepository,
+  sequelize,
+} from '@bismarck/database';
 import { ResourceCreationAttributes } from '@bismarck/database';
 import { MetricCreationAttributes } from '@bismarck/database';
 
@@ -77,7 +82,7 @@ const loadResources = async (filePath: string): Promise<void> => {
     };
   });
 
-  await ResourceModel.bulkCreate(resources, { ignoreDuplicates: true });
+  await resourceRepository.bulkCreate(resources);
   console.log(`Loaded ${resources.length} resources`);
 };
 
@@ -85,8 +90,8 @@ const loadMetrics = async (filePath: string): Promise<void> => {
   console.log(`Loading metrics from ${filePath}...`);
 
   // Build set of valid instanceIds from resources table
-  const resources = await ResourceModel.findAll({ attributes: ['instanceId'] });
-  const validInstanceIds = new Set(resources.map((r) => r.instanceId));
+  const instanceIds = await resourceRepository.findAllInstanceIds();
+  const validInstanceIds = new Set(instanceIds);
   console.log(`Found ${validInstanceIds.size} valid instance IDs in resources`);
 
   let batch: MetricCreationAttributes[] = [];
@@ -128,7 +133,7 @@ const loadMetrics = async (filePath: string): Promise<void> => {
           const toInsert = batch;
           batch = [];
           try {
-            await MetricModel.bulkCreate(toInsert);
+            await metricRepository.bulkCreate(toInsert);
             totalLoaded += toInsert.length;
             if (totalLoaded % 50000 === 0) {
               console.log(`  Loaded ${totalLoaded} metrics...`);
@@ -142,7 +147,7 @@ const loadMetrics = async (filePath: string): Promise<void> => {
 
       parser.on('end', async () => {
         if (batch.length > 0) {
-          await MetricModel.bulkCreate(batch);
+          await metricRepository.bulkCreate(batch);
           totalLoaded += batch.length;
         }
         resolve();
