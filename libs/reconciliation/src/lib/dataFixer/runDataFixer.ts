@@ -22,7 +22,7 @@ const MAX_TOKENS = 16000;
 export const runDataFixer = async (
   client: EtherscanClient,
   sync: SyncModel,
-  verdict: Verdict
+  verdict: Verdict,
 ): Promise<AppliedAction[]> => {
   if (verdict.dataFixes.length === 0) {
     return [];
@@ -41,7 +41,11 @@ export const runDataFixer = async (
       messages: [
         {
           role: 'user',
-          content: buildDataFixerPrompt(sync.id, sync.address, verdict.dataFixes),
+          content: buildDataFixerPrompt(
+            sync.id,
+            sync.address,
+            verdict.dataFixes,
+          ),
         },
       ],
     });
@@ -53,7 +57,7 @@ export const runDataFixer = async (
     if (final.stop_reason === 'refusal') {
       throw new ReconciliationError(
         'Data fixer refused to apply the repairs',
-        final.stop_details?.category ?? 'refusal'
+        final.stop_details?.category ?? 'refusal',
       );
     }
 

@@ -6,7 +6,11 @@ import { CodeFix, Verdict } from '../types';
  * Deliberately narrow. The diagnosis has already happened; re-opening it here produces scope
  * creep, and this agent is the one with write access.
  */
-export const buildCodeFixerPrompt = (verdict: Verdict, codeFix: CodeFix): string => `
+export const buildCodeFixerPrompt = (
+  verdict: Verdict,
+  codeFix: CodeFix,
+): string =>
+  `
 A reconciliation run against wallet ${verdict.address} traced a data discrepancy to a defect in
 this repository.
 

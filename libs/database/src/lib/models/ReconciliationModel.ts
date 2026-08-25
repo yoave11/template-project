@@ -85,5 +85,5 @@ ReconciliationModel.init(
     timestamps: true,
     // The address index is declared in the migration, which owns the schema. Declaring it here
     // too would make `sequelize.sync()` (development only) create a second, identical index.
-  }
+  },
 );

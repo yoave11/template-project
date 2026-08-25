@@ -40,12 +40,17 @@ const MAX_TURNS = 25;
  * and `canUseTool`; `allowedTools` is passed only to suppress prompts for the tools it should be
  * using, because it does not restrict anything on its own.
  */
-export const runDetective = async (evidence: EvidenceBundle): Promise<Verdict> => {
+export const runDetective = async (
+  evidence: EvidenceBundle,
+): Promise<Verdict> => {
   const config = readReconciliationConfig();
   const capture: VerdictCapture = { current: null };
   const abortController = new AbortController();
 
-  const timeout = setTimeout(() => abortController.abort(), config.agentTimeoutMs);
+  const timeout = setTimeout(
+    () => abortController.abort(),
+    config.agentTimeoutMs,
+  );
 
   try {
     for await (const message of query({
@@ -79,7 +84,7 @@ export const runDetective = async (evidence: EvidenceBundle): Promise<Verdict> =
       if (message.type === 'result' && message.subtype !== 'success') {
         throw new ReconciliationError(
           `Detective run ended as ${message.subtype}`,
-          message.subtype
+          message.subtype,
         );
       }
     }
@@ -96,7 +101,7 @@ export const runDetective = async (evidence: EvidenceBundle): Promise<Verdict> =
   if (!capture.current) {
     throw new ReconciliationError(
       'Detective finished without submitting a verdict',
-      'missing_verdict'
+      'missing_verdict',
     );
   }
 

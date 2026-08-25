@@ -1,6 +1,11 @@
 import { ErrorRequestHandler, NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { EtherscanError } from '@bismarck/ethereum';
+import {
+  ReconciliationError,
+  ReconciliationTimeoutError,
+  SyncNotFoundError,
+} from '@bismarck/reconciliation';
 import { HttpError } from '../errors/httpErrors';
 
 /**
@@ -13,7 +18,7 @@ export const errorHandler: ErrorRequestHandler = (
   error: unknown,
   _req: Request,
   res: Response,
-  _next: NextFunction
+  _next: NextFunction,
 ) => {
   if (error instanceof ZodError) {
     res.status(400).json({
@@ -37,6 +42,24 @@ export const errorHandler: ErrorRequestHandler = (
       error: 'Upstream Etherscan request failed',
       details: error.apiMessage,
     });
+    return;
+  }
+
+  if (error instanceof SyncNotFoundError) {
+    res.status(404).json({ error: error.message });
+    return;
+  }
+
+  // Checked before ReconciliationError, which it extends.
+  if (error instanceof ReconciliationTimeoutError) {
+    console.error('Reconciliation timed out:', error.message);
+    res.status(504).json({ error: error.message });
+    return;
+  }
+
+  if (error instanceof ReconciliationError) {
+    console.error('Reconciliation failed:', error.message);
+    res.status(502).json({ error: error.message, details: error.detail });
     return;
   }
 

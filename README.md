@@ -174,6 +174,7 @@ bismarck/
 | POST | `/start_sync` | Fetch and store a wallet's transactions and balance |
 | GET | `/transactions?address=` | Stored transactions plus the block ranges of every sync |
 | GET | `/balance?address=` | Latest stored balance snapshot |
+| POST | `/reconcile` | Diagnose and repair disagreements between stored data and the chain |
 
 ### POST /items Body
 
@@ -282,6 +283,83 @@ precision the moment it passed through a JavaScript number.
 docker build --build-arg SERVICE_NAME=server -t bismarck-server .
 ```
 
+## Reconciliation
+
+Stored transactions can drift from the chain — a failed write, a glitch, a bug in the fetcher.
+`POST /reconcile` finds the drift, explains it, and repairs it. Full detail in
+[`libs/reconciliation/README.md`](libs/reconciliation/README.md).
+
+The arithmetic is deterministic code; only the diagnosis is a model. Two checks run before any
+agent does: a **hash-set diff** of stored transactions against the chain, and a **balance
+classification** that decides whether a gap between `inflow − outflow − gas` and the stored balance
+is expected (partial range, internal transfers, beacon withdrawals) or genuinely suspicious.
+
+Four agents then act on that evidence — a Detective that diagnoses, a Data Fixer that repairs rows,
+a Code Fixer that opens a pull request when our own code is at fault, and a Supervisor that is
+plain TypeScript rather than a model.
+
+### POST /reconcile
+
+```bash
+curl -X POST http://localhost:5000/reconcile \
+  -H 'content-type: application/json' \
+  -d '{"address":"0x613700baf1481f3781a6b3ec9e44a4585f89dfbc"}'
+```
+
+```json
+{
+  "reconciliation_id": 1,
+  "sync_id": 15,
+  "address": "0x613700baf1481f3781a6b3ec9e44a4585f89dfbc",
+  "status": "data_discrepancy",
+  "explanation": "Sync 15 has three independent row-level defects…",
+  "actions": [
+    {
+      "sync_id": 15,
+      "action": "inserted_missing_tx",
+      "details": "Inserted 0x1700b50c… from block 15428318 and linked it to sync 15."
+    }
+  ],
+  "pr_url": null
+}
+```
+
+`status` is one of `consistent`, `data_discrepancy`, `code_bug`, or `expected_divergence`.
+Every run writes an audit row to `reconciliations`, whatever its outcome.
+
+**This request takes minutes, not milliseconds.** The three agents run inline so that the
+explanation comes back as the response, as specified. The server's own timeouts are raised to match.
+
+### Trying it
+
+The database is consistent when the fetcher is working, so there is nothing to find until you
+break something on purpose:
+
+```bash
+docker exec -i bismarck-postgres psql -U postgres -d bismarck \
+  < libs/reconciliation/fixtures/seedDiscrepancies.sql
+# …run POST /reconcile…
+docker exec -i bismarck-postgres psql -U postgres -d bismarck \
+  < libs/reconciliation/fixtures/resetDiscrepancies.sql
+```
+
+### Two constraints worth knowing before you touch this code
+
+**Wei never becomes a JavaScript `number`.** The example wallet's gas total is
+`12253009094761515`, above `Number.MAX_SAFE_INTEGER`. Computing the balance identity in `number`
+returns a result two wei off — a phantom discrepancy on a correct database. Use `BigInt`, or keep
+the arithmetic in SQL `NUMERIC(78,0)`.
+
+**Completeness is never checked by count.** A missing row and a fabricated row cancel out: both
+sides read 8 while both are wrong. Compare hash sets.
+
 ## Environment Variables
 
 Copy `.env.example` to `.env` and adjust as needed. See the file for all available variables.
+
+`POST /reconcile` needs `ANTHROPIC_API_KEY`. It will not open a pull request unless
+`RECONCILE_ALLOW_PR=true`, which is off by default.
+
+> ⚠️ The integration tests call `sequelize.sync({ force: true })` against the database named in
+> `.env`. Running `pnpm test` **drops and recreates every table in your development database**,
+> including any synced wallet data. Re-run `POST /start_sync` afterwards to restore it.

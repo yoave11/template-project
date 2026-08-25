@@ -33,7 +33,7 @@ export type VerdictCapture = { current: Verdict | null };
  */
 export const buildVerdictServer = (
   evidence: EvidenceBundle,
-  capture: VerdictCapture
+  capture: VerdictCapture,
 ) =>
   createSdkMcpServer({
     name: 'reconcile',
@@ -45,8 +45,10 @@ export const buildVerdictServer = (
           'investigation. The arithmetic in it is already exact.',
         {},
         async () => ({
-          content: [{ type: 'text' as const, text: JSON.stringify(evidence, null, 2) }],
-        })
+          content: [
+            { type: 'text' as const, text: JSON.stringify(evidence, null, 2) },
+          ],
+        }),
       ),
       tool(
         'submit_verdict',
@@ -74,8 +76,10 @@ export const buildVerdictServer = (
             codeFix: args.codeFix,
           };
 
-          return { content: [{ type: 'text' as const, text: 'Verdict recorded.' }] };
-        }
+          return {
+            content: [{ type: 'text' as const, text: 'Verdict recorded.' }],
+          };
+        },
       ),
     ],
   });

@@ -1,4 +1,4 @@
-export { reconcile } from './lib/supervisor';
+export { reconcile, SyncNotFoundError } from './lib/supervisor';
 export { buildEvidence } from './lib/evidence/buildEvidence';
 export { analyseBalance } from './lib/evidence/balanceAnalysis';
 export { runDetective } from './lib/detective/runDetective';

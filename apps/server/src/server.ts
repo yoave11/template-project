@@ -3,6 +3,7 @@ import cors from 'cors';
 import { createEtherscanClient, EtherscanClient } from '@bismarck/ethereum';
 import { itemRoutes } from './routes/items';
 import { createEthereumRoutes } from './routes/ethereum';
+import { createReconcileRoutes } from './routes/reconcile';
 import { errorHandler } from './middleware/errorHandler';
 
 export type AppDependencies = {
@@ -20,11 +21,12 @@ export const createApp = (dependencies: AppDependencies = {}): Express => {
     res.json({ status: 'OK', timestamp: new Date().toISOString() });
   });
 
+  const getClient = () =>
+    dependencies.etherscanClient ?? createEtherscanClient();
+
   app.use('/items', itemRoutes);
-  app.use(
-    '/',
-    createEthereumRoutes(() => dependencies.etherscanClient ?? createEtherscanClient())
-  );
+  app.use('/', createEthereumRoutes(getClient));
+  app.use('/', createReconcileRoutes(getClient));
 
   app.use(errorHandler);
 

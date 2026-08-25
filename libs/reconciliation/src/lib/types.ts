@@ -7,7 +7,10 @@
  */
 
 /** The repairs Agent 2 knows how to perform. Named by the task specification. */
-export type FixAction = 'insert_missing_tx' | 'delete_duplicate' | 'correct_value';
+export type FixAction =
+  | 'insert_missing_tx'
+  | 'delete_duplicate'
+  | 'correct_value';
 
 export type ReconciliationStatus =
   | 'consistent'

@@ -1,4 +1,8 @@
-import { SyncModel, SyncTransactionModel, TransactionModel } from '@bismarck/database';
+import {
+  SyncModel,
+  SyncTransactionModel,
+  TransactionModel,
+} from '@bismarck/database';
 import {
   EtherscanClient,
   EtherscanTransaction,
@@ -19,7 +23,9 @@ const chainTimestampSeconds = (transaction: EtherscanTransaction): string =>
 const storedTimestampSeconds = (transaction: TransactionModel): string =>
   Math.floor(transaction.timestamp.getTime() / 1000).toString();
 
-const loadStoredTransactions = async (syncId: number): Promise<TransactionModel[]> => {
+const loadStoredTransactions = async (
+  syncId: number,
+): Promise<TransactionModel[]> => {
   const links = await SyncTransactionModel.findAll({ where: { syncId } });
   const ids = links.map((link) => link.transactionId);
 
@@ -38,7 +44,7 @@ const loadStoredTransactions = async (syncId: number): Promise<TransactionModel[
  */
 const compareFields = (
   stored: TransactionModel,
-  chain: EtherscanTransaction
+  chain: EtherscanTransaction,
 ): CheckAResult['fieldMismatches'] => {
   const mismatches: CheckAResult['fieldMismatches'] = [];
 
@@ -82,22 +88,29 @@ const compareFields = (
  */
 const compareToChain = (
   stored: TransactionModel[],
-  chain: EtherscanTransaction[]
+  chain: EtherscanTransaction[],
 ): CheckAResult => {
   const chainByHash = new Map(chain.map((t) => [t.hash.toLowerCase(), t]));
   const storedByHash = new Map(stored.map((t) => [t.hash.toLowerCase(), t]));
 
-  const missingFromDb = [...chainByHash.keys()].filter((hash) => !storedByHash.has(hash));
+  const missingFromDb = [...chainByHash.keys()].filter(
+    (hash) => !storedByHash.has(hash),
+  );
 
   const extraInDb = [...storedByHash.entries()]
     .filter(([hash]) => !chainByHash.has(hash))
-    .map(([hash, transaction]) => ({ hash, blockNumber: transaction.blockNumber }));
+    .map(([hash, transaction]) => ({
+      hash,
+      blockNumber: transaction.blockNumber,
+    }));
 
-  const fieldMismatches = [...storedByHash.entries()].flatMap(([hash, transaction]) => {
-    const counterpart = chainByHash.get(hash);
+  const fieldMismatches = [...storedByHash.entries()].flatMap(
+    ([hash, transaction]) => {
+      const counterpart = chainByHash.get(hash);
 
-    return counterpart ? compareFields(transaction, counterpart) : [];
-  });
+      return counterpart ? compareFields(transaction, counterpart) : [];
+    },
+  );
 
   return {
     chainCount: chain.length,
@@ -117,14 +130,14 @@ const compareToChain = (
  */
 export const buildEvidence = async (
   client: EtherscanClient,
-  sync: SyncModel
+  sync: SyncModel,
 ): Promise<EvidenceBundle> => {
   const [stored, chain, checkB] = await Promise.all([
     loadStoredTransactions(sync.id),
     client.fetchNormalTransactions(
       sync.address,
       Number(sync.startBlock),
-      Number(sync.endBlock)
+      Number(sync.endBlock),
     ),
     analyseBalance(client, sync),
   ]);

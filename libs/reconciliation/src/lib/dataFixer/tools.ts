@@ -65,13 +65,13 @@ const fetchRange = (context: FixerContext): Promise<EtherscanTransaction[]> =>
   context.client.fetchNormalTransactions(
     context.sync.address,
     Number(context.sync.startBlock),
-    Number(context.sync.endBlock)
+    Number(context.sync.endBlock),
   );
 
 const record = (
   context: FixerContext,
   action: FixAction,
-  details: string
+  details: string,
 ): string => {
   context.applied.push({ syncId: context.sync.id, action, details });
 
@@ -94,7 +94,9 @@ export const buildDataFixerTools = (context: FixerContext) => [
     inputSchema: z.object({ hash: hashSchema }),
     run: async ({ hash }) => {
       const chain = await fetchRange(context);
-      const match = chain.find((t) => t.hash.toLowerCase() === hash.toLowerCase());
+      const match = chain.find(
+        (t) => t.hash.toLowerCase() === hash.toLowerCase(),
+      );
 
       if (!match) {
         return `Refused: ${hash} is not in the chain result for blocks ${context.sync.startBlock}-${context.sync.endBlock}. It cannot be inserted as part of this sync.`;
@@ -102,7 +104,9 @@ export const buildDataFixerTools = (context: FixerContext) => [
 
       const involvesWallet =
         normalizeAddress(match.from) === context.sync.address ||
-        (match.to ? normalizeAddress(match.to) === context.sync.address : false);
+        (match.to
+          ? normalizeAddress(match.to) === context.sync.address
+          : false);
 
       if (!involvesWallet) {
         return `Refused: ${hash} does not involve ${context.sync.address}.`;
@@ -110,19 +114,19 @@ export const buildDataFixerTools = (context: FixerContext) => [
 
       const [stored] = await transactionRepository.upsertMany(
         [toRow(match)],
-        context.dbTransaction
+        context.dbTransaction,
       );
 
       await transactionRepository.linkToSync(
         context.sync.id,
         [stored.id],
-        context.dbTransaction
+        context.dbTransaction,
       );
 
       return record(
         context,
         'insert_missing_tx',
-        `Inserted ${hash} from block ${match.blockNumber} and linked it to sync ${context.sync.id}.`
+        `Inserted ${hash} from block ${match.blockNumber} and linked it to sync ${context.sync.id}.`,
       );
     },
   }),
@@ -169,7 +173,7 @@ export const buildDataFixerTools = (context: FixerContext) => [
         `Unlinked ${hash} from sync ${context.sync.id}` +
           (remainingLinks === 0
             ? ' and deleted the orphaned row.'
-            : `; ${remainingLinks} other sync(s) still reference it, so the row was kept.`)
+            : `; ${remainingLinks} other sync(s) still reference it, so the row was kept.`),
       );
     },
   }),
@@ -185,7 +189,9 @@ export const buildDataFixerTools = (context: FixerContext) => [
     }),
     run: async ({ hash, field }) => {
       const chain = await fetchRange(context);
-      const match = chain.find((t) => t.hash.toLowerCase() === hash.toLowerCase());
+      const match = chain.find(
+        (t) => t.hash.toLowerCase() === hash.toLowerCase(),
+      );
 
       if (!match) {
         return `Refused: ${hash} is not in the chain result for this range, so there is no authoritative value to copy.`;
@@ -208,7 +214,7 @@ export const buildDataFixerTools = (context: FixerContext) => [
       return record(
         context,
         'correct_value',
-        `Corrected ${field} on ${hash}: ${before} -> ${String(chainRow[field])}.`
+        `Corrected ${field} on ${hash}: ${before} -> ${String(chainRow[field])}.`,
       );
     },
   }),

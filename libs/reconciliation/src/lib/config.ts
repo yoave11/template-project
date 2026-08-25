@@ -22,7 +22,7 @@ export const readReconciliationConfig = (): ReconciliationConfig => {
 
   if (!anthropicApiKey) {
     throw new Error(
-      'ANTHROPIC_API_KEY is not set. Add it to .env before calling POST /reconcile.'
+      'ANTHROPIC_API_KEY is not set. Add it to .env before calling POST /reconcile.',
     );
   }
 
@@ -30,10 +30,10 @@ export const readReconciliationConfig = (): ReconciliationConfig => {
     anthropicApiKey,
     allowPullRequests: process.env['RECONCILE_ALLOW_PR'] === 'true',
     agentTimeoutMs: parseInt(
-      process.env['RECONCILE_AGENT_TIMEOUT_MS'] || DEFAULT_AGENT_TIMEOUT_MS
+      process.env['RECONCILE_AGENT_TIMEOUT_MS'] || DEFAULT_AGENT_TIMEOUT_MS,
     ),
     totalTimeoutMs: parseInt(
-      process.env['RECONCILE_TOTAL_TIMEOUT_MS'] || DEFAULT_TOTAL_TIMEOUT_MS
+      process.env['RECONCILE_TOTAL_TIMEOUT_MS'] || DEFAULT_TOTAL_TIMEOUT_MS,
     ),
   };
 };

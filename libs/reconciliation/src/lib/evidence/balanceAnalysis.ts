@@ -36,20 +36,20 @@ const COMPUTED_BALANCE_SQL = `
  */
 const collectDivergenceReasons = async (
   client: EtherscanClient,
-  sync: SyncModel
+  sync: SyncModel,
 ): Promise<string[]> => {
   const reasons: string[] = [];
 
   if (BigInt(sync.startBlock) > 0n) {
     reasons.push(
-      `startBlock ${sync.startBlock} is above genesis, so the range has no opening balance`
+      `startBlock ${sync.startBlock} is above genesis, so the range has no opening balance`,
     );
   }
 
   if (BigInt(sync.endBlock) < BigInt(sync.balanceBlock)) {
     reasons.push(
       `endBlock ${sync.endBlock} is below balanceBlock ${sync.balanceBlock}, so the balance ` +
-        'includes transactions the range excludes'
+        'includes transactions the range excludes',
     );
   }
 
@@ -57,17 +57,21 @@ const collectDivergenceReasons = async (
     client.fetchInternalTransactionCount(
       sync.address,
       Number(sync.startBlock),
-      Number(sync.endBlock)
+      Number(sync.endBlock),
     ),
     client.fetchBeaconWithdrawalCount(sync.address),
   ]);
 
   if (internalCount > 0) {
-    reasons.push('wallet has internal transactions, which move value invisibly to txlist');
+    reasons.push(
+      'wallet has internal transactions, which move value invisibly to txlist',
+    );
   }
 
   if (withdrawalCount > 0) {
-    reasons.push('wallet has beacon withdrawals, which credit it without being transactions');
+    reasons.push(
+      'wallet has beacon withdrawals, which credit it without being transactions',
+    );
   }
 
   return reasons;
@@ -84,7 +88,7 @@ const classify = (drift: bigint, reasons: string[]): BalanceClassification => {
 /** Check B — whether the stored transactions can account for the stored balance, and if not, why. */
 export const analyseBalance = async (
   client: EtherscanClient,
-  sync: SyncModel
+  sync: SyncModel,
 ): Promise<CheckBResult> => {
   const [row] = await sequelize.query<ComputedRow>(COMPUTED_BALANCE_SQL, {
     replacements: { syncId: sync.id, address: sync.address },
@@ -93,7 +97,10 @@ export const analyseBalance = async (
 
   const computed = BigInt(row.computed);
   const drift = computed - BigInt(sync.balanceWei);
-  const expectedDivergenceReasons = await collectDivergenceReasons(client, sync);
+  const expectedDivergenceReasons = await collectDivergenceReasons(
+    client,
+    sync,
+  );
 
   return {
     computedFromTransactions: computed.toString(),

@@ -14,7 +14,7 @@ export class ReconciliationRepository {
   /** Writes one audit row per reconciliation run, whatever its outcome. */
   async record(
     input: CreateReconciliationInput,
-    transaction?: Transaction
+    transaction?: Transaction,
   ): Promise<ReconciliationModel> {
     return ReconciliationModel.create(
       {
@@ -25,7 +25,7 @@ export class ReconciliationRepository {
         actions: input.actions,
         prUrl: input.prUrl,
       },
-      { transaction }
+      { transaction },
     );
   }
 

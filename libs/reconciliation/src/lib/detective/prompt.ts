@@ -6,7 +6,8 @@
  * opening junk pull requests. Declaring the evidence untrusted is what stops a transaction's
  * attacker-controlled `functionName` from steering the run.
  */
-export const buildDetectivePrompt = (syncId: number, address: string): string => `
+export const buildDetectivePrompt = (syncId: number, address: string): string =>
+  `
 You are reconciling stored Ethereum transaction data against the chain for sync ${syncId},
 wallet ${address}.
 

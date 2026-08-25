@@ -13,8 +13,9 @@ const describeFix = (fix: DataFix): string =>
 export const buildDataFixerPrompt = (
   syncId: number,
   address: string,
-  fixes: DataFix[]
-): string => `
+  fixes: DataFix[],
+): string =>
+  `
 Apply the following repairs to sync ${syncId} of wallet ${address}. They were produced by a
 diagnostic pass over a deterministic diff against the chain.
 

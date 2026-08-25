@@ -19,7 +19,8 @@ const DENIED_TOOLS = ['WebFetch', 'WebSearch', 'Task'];
 
 const MAX_TURNS = 40;
 
-const shortHash = (value: string): string => value.replace(/^0x/, '').slice(0, 8);
+const shortHash = (value: string): string =>
+  value.replace(/^0x/, '').slice(0, 8);
 
 /** `gh pr create` prints the pull request URL on its own line. */
 const parsePullRequestUrl = (stdout: string): string | null =>
@@ -37,7 +38,9 @@ const git = (cwd: string, args: string[]) => run('git', args, { cwd });
  * Returns `null` when pull requests are disabled, which is the default. The agent still runs and
  * still edits its worktree, so the diff can be inspected, but nothing leaves the machine.
  */
-export const runCodeFixer = async (verdict: Verdict): Promise<PullRequest | null> => {
+export const runCodeFixer = async (
+  verdict: Verdict,
+): Promise<PullRequest | null> => {
   const config = readReconciliationConfig();
 
   if (!verdict.codeFix) {
@@ -47,7 +50,7 @@ export const runCodeFixer = async (verdict: Verdict): Promise<PullRequest | null
   if (!config.allowPullRequests) {
     console.warn(
       `[codeFixer] RECONCILE_ALLOW_PR is not true; skipping. Would have addressed: ` +
-        `${verdict.codeFix.file} — ${verdict.codeFix.rootCause}`
+        `${verdict.codeFix.file} — ${verdict.codeFix.rootCause}`,
     );
 
     return null;
@@ -55,11 +58,14 @@ export const runCodeFixer = async (verdict: Verdict): Promise<PullRequest | null
 
   const repoRoot = process.cwd();
   const branch = `fix/reconcile-${verdict.syncId}-${shortHash(
-    verdict.dataFixes[0]?.hash ?? String(verdict.syncId)
+    verdict.dataFixes[0]?.hash ?? String(verdict.syncId),
   )}`;
   const worktree = await mkdtemp(join(tmpdir(), 'reconcile-'));
   const abortController = new AbortController();
-  const timeout = setTimeout(() => abortController.abort(), config.agentTimeoutMs);
+  const timeout = setTimeout(
+    () => abortController.abort(),
+    config.agentTimeoutMs,
+  );
 
   try {
     await git(repoRoot, ['worktree', 'add', '-b', branch, worktree, 'HEAD']);
@@ -89,7 +95,9 @@ export const runCodeFixer = async (verdict: Verdict): Promise<PullRequest | null
     const { stdout: status } = await git(worktree, ['status', '--porcelain']);
 
     if (status.trim() === '') {
-      console.warn('[codeFixer] agent made no changes; not opening a pull request');
+      console.warn(
+        '[codeFixer] agent made no changes; not opening a pull request',
+      );
 
       return null;
     }
@@ -125,7 +133,7 @@ export const runCodeFixer = async (verdict: Verdict): Promise<PullRequest | null
           `**Change**\n\n${summary}\n\n` +
           `🤖 Generated with [Claude Code](https://claude.com/claude-code)`,
       ],
-      { cwd: worktree }
+      { cwd: worktree },
     );
 
     const url = parsePullRequestUrl(stdout);
@@ -133,7 +141,7 @@ export const runCodeFixer = async (verdict: Verdict): Promise<PullRequest | null
     if (!url) {
       throw new ReconciliationError(
         'gh pr create did not return a pull request URL',
-        stdout.slice(0, 200)
+        stdout.slice(0, 200),
       );
     }
 
@@ -146,7 +154,9 @@ export const runCodeFixer = async (verdict: Verdict): Promise<PullRequest | null
     throw error;
   } finally {
     clearTimeout(timeout);
-    await git(repoRoot, ['worktree', 'remove', '--force', worktree]).catch(() => undefined);
+    await git(repoRoot, ['worktree', 'remove', '--force', worktree]).catch(
+      () => undefined,
+    );
     await rm(worktree, { recursive: true, force: true }).catch(() => undefined);
   }
 };
