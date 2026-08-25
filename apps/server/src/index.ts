@@ -1,5 +1,5 @@
-import * as dotenv from 'dotenv';
-dotenv.config();
+// Must stay first: it populates the environment before any module reads it at import time.
+import './loadEnv';
 
 import { createApp } from './server';
 import { initializeDatabase } from '@bismarck/database';
