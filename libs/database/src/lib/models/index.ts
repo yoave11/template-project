@@ -9,4 +9,9 @@ export type {
 } from './TransactionModel';
 export { SyncTransactionModel } from './SyncTransactionModel';
 export type { SyncTransactionAttributes } from './SyncTransactionModel';
+export { ReconciliationModel } from './ReconciliationModel';
+export type {
+  ReconciliationAttributes,
+  ReconciliationCreationAttributes,
+} from './ReconciliationModel';
 export { applyAssociations } from './associations';

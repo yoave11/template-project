@@ -5,3 +5,7 @@ export type {
   TransactionCreationAttributes,
 } from '../models/TransactionModel';
 export type { SyncTransactionAttributes } from '../models/SyncTransactionModel';
+export type {
+  ReconciliationAttributes,
+  ReconciliationCreationAttributes,
+} from '../models/ReconciliationModel';
