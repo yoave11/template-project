@@ -1,7 +1,8 @@
 # Ethereum Transactions Fetcher — Design
 
 **Date:** 2026-08-25
-**Status:** Approved, ready for implementation planning
+**Status:** Implemented. See "Changes made during implementation" at the end for where the built
+code departs from this design and why.
 
 ## Purpose
 
@@ -486,3 +487,64 @@ once the exercise is complete. `createEtherscanClient()` throws at startup if
   `balanceBlock` records this rather than hiding it.
 - Chain reorganisations are not handled. A transaction orphaned after being stored remains
   stored.
+
+## Changes made during implementation
+
+**The free tier limit is 3 requests per second, not 5, and rate limiting is invisible to an HTTP
+status check.** Etherscan answers a throttled request with HTTP 200 and
+`{"status":"0","result":"Max calls per sec rate limit reached (3/sec)"}`. The retry logic
+designed above only covered network errors and HTTP 429/5xx, so a transient throttle became a
+hard 502. Observed live: four `POST /start_sync` calls in quick succession, and the later ones
+failed. The client now matches the rate-limit message, retries it with its own delay, and raises
+`EtherscanError` only once attempts are exhausted. `MAX_ATTEMPTS` went from 3 to 4 and the
+pagination spacing from 200 ms to 350 ms.
+
+**The sync makes two concurrent calls rather than three.** `Promise.all` over balance, block
+number and transactions put exactly three requests in flight against a three-per-second limit.
+Balance and block number now run together and the paginating call follows. The retry above still
+covers the case; this just stops provoking it.
+
+**Client delays are injectable.** `pageDelayMs`, `retryBaseDelayMs` and `rateLimitDelayMs` are
+optional `EtherscanClientConfig` fields. Production uses the defaults; tests pass zero, so the
+retry paths are exercised without the suite waiting on real delays.
+
+**No `validateQuery` middleware.** Schemas are parsed inside the route handlers instead, for
+both body and query, and the central error handler translates `ZodError` into the same
+`{ error: 'Validation failed', details: [...] }` shape the existing `/items` routes produce.
+The middleware would have had to smuggle its result through `res.locals` and be cast back,
+losing type safety for no gain.
+
+**`conflictAttributes` was confirmed.** It is present in Sequelize 6.37.8 `BulkCreateOptions`, so
+the raw-SQL fallback described above was not needed.
+
+**Two pre-existing bugs were fixed, both in the path of this work.**
+
+`apps/server/src/index.ts` called `dotenv.config()` as a statement after its imports. Imports are
+evaluated first, so `@bismarck/database` built its Sequelize instance from an empty environment
+and the server connected to the default host and port rather than the configured one — it could
+not start at all against the project's own Docker Postgres on port 5433. Environment loading
+moved into `apps/server/src/loadEnv.ts`, imported for its side effect before anything else, since
+import order *is* preserved.
+
+`ItemRepository.findAll` ordered only by `createdAt`, which has millisecond resolution. Two rows
+created in the same millisecond tie, and `items.integration.test.ts` failed roughly one run in
+three. Ordering now falls through to `id`. `TransactionRepository.findByAddress` got the same
+treatment, falling through block number, position within the block, and `id`, so `limit`/`offset`
+paging is stable.
+
+**`transactionCount` stayed out, and so did an unused `countBySync` repository method** that was
+written and then removed for the same reason.
+
+## Verification
+
+- 70 tests pass across `apps/server`, `libs/database` and `libs/ethereum`; the previously flaky
+  items test was run five times consecutively without failure.
+- The migration was applied and rolled back against a scratch database, and the resulting schema
+  inspected column by column.
+- All three endpoints were exercised end to end against the live Etherscan API with the example
+  wallet: 8 transactions stored, balance `526758870078514` wei matching the API exactly, and
+  `balance_block` visibly ahead of `end_block` as the design predicts.
+- Re-syncing an overlapping range left 8 transaction rows and 8 distinct hashes while adding a
+  second sync and a second set of links, confirming the upsert and the many-to-many relation.
+- Error paths confirmed live: 400 for a malformed address, a negative block and an inverted
+  range; 404 for an unsynced balance; 200 with no error for an empty block range.

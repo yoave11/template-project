@@ -16,7 +16,8 @@
     "baseUrl": ".",
     "paths": {
       "@bismarck/database": ["libs/database/src/index.ts"],
-      "@bismarck/redis": ["libs/redis/src/index.ts"]
+      "@bismarck/redis": ["libs/redis/src/index.ts"],
+      "@bismarck/ethereum": ["libs/ethereum/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "dist"]
