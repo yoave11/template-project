@@ -1,5 +1,11 @@
 {
   "extends": "./tsconfig.base.json",
   "files": [],
-  "references": []
+  "references": [],
+  "ts-node": {
+    "//": "The base config targets esnext for bundlers. ts-node runs the sources directly, and Node's ESM resolver requires explicit file extensions, so a relative import like './server' fails to resolve. CommonJS keeps ts-node-dev working without affecting any build.",
+    "compilerOptions": {
+      "module": "commonjs"
+    }
+  }
 }

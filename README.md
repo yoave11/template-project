@@ -28,6 +28,111 @@ pnpm dev:server   # http://localhost:5000
 pnpm dev:web      # http://localhost:6001
 ```
 
+## Running in Development
+
+### Prerequisites
+
+Node 20 and pnpm 10. Docker must be running for PostgreSQL and Redis.
+
+### First-time setup
+
+```bash
+# 1. Install dependencies
+pnpm install
+
+# 2. Create your local env file
+cp .env.example .env
+
+# 3. Add your Etherscan API key to .env (required for the sync endpoints)
+#    Get one free at https://etherscan.io/myapikey
+#    ETHERSCAN_API_KEY=your_key_here
+
+# 4. Start PostgreSQL (port 5433) and Redis (port 6380)
+pnpm docker:up
+
+# 5. Create the tables
+pnpm migrate
+```
+
+`.env` is gitignored. Never commit real keys — `.env.example` holds blank placeholders only.
+
+The Docker ports are deliberately non-standard (5433 and 6380) so they don't collide with a
+PostgreSQL or Redis you may already be running locally.
+
+### Day-to-day
+
+```bash
+pnpm dev:server    # Express API on http://localhost:5000, hot reloads on save
+pnpm dev:web       # Next.js on http://localhost:6001
+```
+
+`dev:server` runs the TypeScript sources directly through `ts-node-dev`, so a save restarts the
+process in about a second. No build step needed.
+
+Verify it came up:
+
+```bash
+curl -s http://localhost:5000/health
+# {"status":"OK","timestamp":"..."}
+```
+
+### Testing the Ethereum endpoints
+
+```bash
+# Sync a wallet
+curl -s -X POST http://localhost:5000/start_sync \
+  -H 'Content-Type: application/json' \
+  -d '{"address":"0x613700baf1481f3781a6b3ec9e44a4585f89dfbc","start_block":"0","end_block":"99999999"}'
+
+# Read what was stored
+curl -s "http://localhost:5000/transactions?address=0x613700baf1481f3781a6b3ec9e44a4585f89dfbc"
+curl -s "http://localhost:5000/balance?address=0x613700baf1481f3781a6b3ec9e44a4585f89dfbc"
+```
+
+### Tests
+
+```bash
+pnpm test
+```
+
+**`pnpm test` drops every table in the `bismarck` database.** The integration suites run
+`sequelize.sync({ force: true })` against the same database development uses, so any data you
+synced is lost. Re-run `pnpm migrate` afterwards.
+
+### Inspecting the database
+
+```bash
+docker exec -it bismarck-postgres psql -U postgres -d bismarck
+
+# Or a one-off query
+docker exec bismarck-postgres psql -U postgres -d bismarck -c "SELECT * FROM syncs;"
+```
+
+Clear synced data without touching the schema:
+
+```bash
+docker exec bismarck-postgres psql -U postgres -d bismarck \
+  -c "TRUNCATE sync_transactions, transactions, syncs RESTART IDENTITY CASCADE;"
+```
+
+### Running the production build locally
+
+```bash
+pnpm build:server
+node dist/apps/server/index.js
+```
+
+### Troubleshooting
+
+| Symptom | Cause and fix |
+|---------|---------------|
+| `database "bismarck" does not exist` | Postgres isn't up, or migrations never ran. `pnpm docker:up && pnpm migrate` |
+| `ETHERSCAN_API_KEY is not set` | Missing key in `.env`. Only the sync endpoints need it; `/health` and `/items` work without one |
+| `502 Upstream Etherscan request failed` | Bad or rate-limited key. The free tier allows 3 requests/second; the client retries, but sustained hammering still exhausts it |
+| `EADDRINUSE` on 5000 | Something else holds the port. `pkill -f "apps/server/src/index.ts"` or change `PORT` in `.env` |
+| `DROP DATABASE ... being accessed by other users` | Stop the dev server first; Sequelize keeps a connection pool open |
+| Migrations report "already up to date" but tables are missing | You're pointed at a different database. Check `DB_NAME` and `DATABASE_URL` in `.env` |
+
 ## Project Structure
 
 ```
