@@ -146,6 +146,64 @@ export class EtherscanClient {
     return [...byHash.values()];
   }
 
+  /**
+   * Counts internal transactions in a range, capped at one.
+   *
+   * Reconciliation only needs to know whether any exist: internal value transfer is invisible to
+   * `txlist`, so a wallet that has any cannot have its balance explained by normal transactions
+   * alone, and a balance gap there is expected rather than a fault.
+   */
+  async fetchInternalTransactionCount(
+    address: string,
+    startBlock: number,
+    endBlock: number
+  ): Promise<number> {
+    const payload = assertEtherscanOk(
+      await this.requestEtherscan<EtherscanTransaction[] | string>({
+        module: 'account',
+        action: 'txlistinternal',
+        address,
+        startblock: String(startBlock),
+        endblock: String(endBlock),
+        page: '1',
+        offset: '1',
+        sort: 'asc',
+      })
+    );
+
+    return readTransactions(payload).length;
+  }
+
+  /**
+   * Counts beacon-chain withdrawals, capped at one.
+   *
+   * Withdrawals credit a wallet without being transactions at all, so like internal transfers they
+   * explain a balance gap. Returns `0` rather than throwing when the endpoint is unavailable: a
+   * missing suppressor should suppress nothing, not fail the whole reconciliation.
+   */
+  async fetchBeaconWithdrawalCount(address: string): Promise<number> {
+    try {
+      const payload = assertEtherscanOk(
+        await this.requestEtherscan<unknown[] | string>({
+          module: 'account',
+          action: 'txsBeaconWithdrawal',
+          address,
+          page: '1',
+          offset: '1',
+          sort: 'asc',
+        })
+      );
+
+      return Array.isArray(payload.result) ? payload.result.length : 0;
+    } catch (error) {
+      if (error instanceof EtherscanError) {
+        return 0;
+      }
+
+      throw error;
+    }
+  }
+
   /** Returns the balance in wei. Etherscan only supports `tag=latest`, so this is chain head. */
   async fetchBalance(address: string): Promise<string> {
     const payload = assertEtherscanOk(
